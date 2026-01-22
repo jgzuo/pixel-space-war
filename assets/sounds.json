@@ -1,0 +1,17 @@
+{
+  "audioAssets": {
+    "music": {
+      "menu": "https://cdn.pixabay.com/download/audio/2022/03/24/audio_10518687b0.mp3",
+      "gameplay": "https://cdn.pixabay.com/download/audio/2022/03/10/audio_c8c8a73467.mp3"
+    },
+    "sfx": {
+      "laser": "https://cdn.pixabay.com/download/audio/2021/08/04/audio_12b0c7443c.mp3",
+      "explosion": "https://cdn.pixabay.com/download/audio/2022/03/04/audio_1f8c8918b0.mp3",
+      "powerup": "https://cdn.pixabay.com/download/audio/2021/08/04/audio_468f9e2910.mp3",
+      "hit": "https://cdn.pixabay.com/download/audio/2022/03/21/audio_0e08295724.mp3",
+      "levelup": "https://cdn.pixabay.com/download/audio/2021/08/04/audio_5b69269375.mp3",
+      "gameover": "https://cdn.pixabay.com/download/audio/2022/03/09/audio_0e24277543.mp3",
+      "victory": "https://cdn.pixabay.com/download/audio/2021/08/04/audio_8f4578e797.mp3"
+    }
+  }
+}

@@ -55,6 +55,43 @@
             margin-bottom: 15px;
         }
 
+        .sound-control {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        .sound-btn {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 25px;
+            font-size: 12px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 15px rgba(240, 147, 251, 0.4);
+            transition: transform 0.2s, box-shadow 0.2s;
+            font-family: 'Noto Sans SC', sans-serif;
+        }
+
+        .sound-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(240, 147, 251, 0.6);
+        }
+
+        .sound-btn:active {
+            transform: scale(0.95);
+        }
+
+        .sound-btn.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
         .controls-info {
             display: flex;
             justify-content: center;
@@ -229,6 +266,15 @@
             <p class="subtitle">像素太空战争 - 经典复古射击游戏</p>
         </header>
 
+        <div class="sound-control">
+            <button class="sound-btn active" id="btn-music">
+                🎵 音乐: ON
+            </button>
+            <button class="sound-btn active" id="btn-sfx">
+                🔊 音效: ON
+            </button>
+        </div>
+
         <div class="controls-info">
             <div class="control-item">
                 <kbd>WASD</kbd> 或 <kbd>↑↓←→</kbd> 移动
@@ -238,6 +284,9 @@
             </div>
             <div class="control-item">
                 <kbd>P</kbd> 暂停
+            </div>
+            <div class="control-item">
+                <kbd>M</kbd> 静音
             </div>
         </div>
 
@@ -346,6 +395,20 @@
             this.load.image('bg-stars', 'assets/backgrounds/parallax-space-stars.png');
             this.load.image('bg-planets', 'assets/backgrounds/parallax-space-far-planets.png');
             this.load.image('bg-planet', 'assets/backgrounds/parallax-space-big-planet.png');
+
+            // 加载音频文件
+            // 背景音乐
+            this.load.audio('music-menu', 'https://cdn.pixabay.com/download/audio/2022/03/24/audio_10518687b0.mp3');
+            this.load.audio('music-game', 'https://cdn.pixabay.com/download/audio/2022/03/10/audio_c8c8a73467.mp3');
+
+            // 音效
+            this.load.audio('sfx-laser', 'https://cdn.pixabay.com/download/audio/2021/08/04/audio_12b0c7443c.mp3');
+            this.load.audio('sfx-explosion', 'https://cdn.pixabay.com/download/audio/2022/03/04/audio_1f8c8918b0.mp3');
+            this.load.audio('sfx-powerup', 'https://cdn.pixabay.com/download/audio/2021/08/04/audio_468f9e2910.mp3');
+            this.load.audio('sfx-hit', 'https://cdn.pixabay.com/download/audio/2022/03/21/audio_0e08295724.mp3');
+            this.load.audio('sfx-levelup', 'https://cdn.pixabay.com/download/audio/2021/08/04/audio_5b69269375.mp3');
+            this.load.audio('sfx-gameover', 'https://cdn.pixabay.com/download/audio/2022/03/09/audio_0e24277543.mp3');
+            this.load.audio('sfx-victory', 'https://cdn.pixabay.com/download/audio/2021/08/04/audio_8f4578e797.mp3');
         }
 
         create() {
@@ -365,6 +428,14 @@
                 repeat: -1
             });
 
+            // 初始化全局音频配置
+            window.gameAudio = {
+                musicEnabled: true,
+                sfxEnabled: true,
+                musicVolume: 0.3,
+                sfxVolume: 0.5
+            };
+
             this.scene.start('MenuScene');
         }
     }
@@ -376,6 +447,14 @@
 
         create() {
             const { width, height } = this.cameras.main;
+
+            // 播放背景音乐
+            if (window.gameAudio.musicEnabled) {
+                this.bgMusic = this.sound.play('music-menu', {
+                    volume: window.gameAudio.musicVolume,
+                    loop: true
+                });
+            }
 
             // 标题
             const title = this.add.text(width / 2, height / 3, 'PIXEL SPACE WAR', {
@@ -401,6 +480,10 @@
 
             startButton.setInteractive({ useHandCursor: true });
             startButton.on('pointerdown', () => {
+                // 停止菜单音乐
+                if (this.bgMusic) {
+                    this.bgMusic.stop();
+                }
                 this.scene.start('GameScene');
             });
 
@@ -452,6 +535,14 @@
             this.lastFired = 0;
             this.spreadShot = false;
 
+            // 播放游戏背景音乐
+            if (window.gameAudio.musicEnabled) {
+                this.gameMusic = this.sound.play('music-game', {
+                    volume: window.gameAudio.musicVolume,
+                    loop: true
+                });
+            }
+
             // 创建视差背景
             this.createBackgrounds();
 
@@ -495,7 +586,8 @@
                 left: Phaser.Input.Keyboard.KeyCodes.A,
                 right: Phaser.Input.Keyboard.KeyCodes.D,
                 space: Phaser.Input.Keyboard.KeyCodes.SPACE,
-                pause: Phaser.Input.Keyboard.KeyCodes.P
+                pause: Phaser.Input.Keyboard.KeyCodes.P,
+                mute: Phaser.Input.Keyboard.KeyCodes.M
             });
 
             // 空格键连续射击
@@ -510,8 +602,14 @@
             // 暂停键
             this.wasd.pause.on('down', this.togglePause, this);
 
+            // 静音键
+            this.wasd.mute.on('down', this.toggleMute, this);
+
             // UI更新
             this.updateUI();
+
+            // 设置音量控制按钮
+            this.setupSoundControls();
 
             // 粒子发射器（引擎尾迹）
             this.engineEmitter = this.add.particles(0, 0, 'laser', {
@@ -734,6 +832,13 @@
         }
 
         destroyEnemy(enemy) {
+            // 播放爆炸音效
+            if (window.gameAudio.sfxEnabled) {
+                this.sound.play('sfx-explosion', {
+                    volume: window.gameAudio.sfxVolume * 0.7
+                });
+            }
+
             const points = enemy.getData('points');
             this.score += points;
             this.updateUI();
@@ -771,6 +876,13 @@
         }
 
         takeDamage() {
+            // 播放受伤音效
+            if (window.gameAudio.sfxEnabled) {
+                this.sound.play('sfx-hit', {
+                    volume: window.gameAudio.sfxVolume
+                });
+            }
+
             this.lives--;
             this.updateUI();
 
@@ -803,6 +915,13 @@
         }
 
         collectPowerUp(player, powerUp) {
+            // 播放道具拾取音效
+            if (window.gameAudio.sfxEnabled) {
+                this.sound.play('sfx-powerup', {
+                    volume: window.gameAudio.sfxVolume * 0.8
+                });
+            }
+
             const type = powerUp.getData('type');
 
             switch(type) {
@@ -897,6 +1016,13 @@
         }
 
         fireBullet() {
+            // 播放射击音效
+            if (window.gameAudio.sfxEnabled) {
+                this.sound.play('sfx-laser', {
+                    volume: window.gameAudio.sfxVolume * 0.5
+                });
+            }
+
             const bullet = this.bullets.get(this.player.x, this.player.y - 20);
             if (bullet) {
                 bullet.setActive(true);
@@ -941,6 +1067,13 @@
         }
 
         nextLevel() {
+            // 播放升级音效
+            if (window.gameAudio.sfxEnabled) {
+                this.sound.play('sfx-levelup', {
+                    volume: window.gameAudio.sfxVolume
+                });
+            }
+
             this.level++;
 
             if (this.level > 3) {
@@ -993,6 +1126,18 @@
         }
 
         gameOver() {
+            // 停止游戏音乐
+            if (this.gameMusic) {
+                this.gameMusic.stop();
+            }
+
+            // 播放游戏失败音效
+            if (window.gameAudio.sfxEnabled) {
+                this.sound.play('sfx-gameover', {
+                    volume: window.gameAudio.sfxVolume
+                });
+            }
+
             this.physics.pause();
             this.enemySpawnEvent.destroy();
 
@@ -1018,6 +1163,18 @@
         }
 
         victory() {
+            // 停止游戏音乐
+            if (this.gameMusic) {
+                this.gameMusic.stop();
+            }
+
+            // 播放胜利音效
+            if (window.gameAudio.sfxEnabled) {
+                this.sound.play('sfx-victory', {
+                    volume: window.gameAudio.sfxVolume
+                });
+            }
+
             this.physics.pause();
             this.enemySpawnEvent.destroy();
 
@@ -1040,6 +1197,91 @@
             this.time.delayedCall(5000, () => {
                 this.scene.start('MenuScene');
             });
+        }
+
+        // 设置音量控制按钮
+        setupSoundControls() {
+            const btnMusic = document.getElementById('btn-music');
+            const btnSfx = document.getElementById('sfx-sfx');
+
+            if (btnMusic) {
+                btnMusic.addEventListener('click', () => {
+                    window.gameAudio.musicEnabled = !window.gameAudio.musicEnabled;
+                    if (window.gameAudio.musicEnabled) {
+                        btnMusic.innerHTML = '🎵 音乐: ON';
+                        btnMusic.classList.add('active');
+                        if (!this.gameMusic && this.scene.key === 'GameScene') {
+                            this.gameMusic = this.sound.play('music-game', {
+                                volume: window.gameAudio.musicVolume,
+                                loop: true
+                            });
+                        }
+                    } else {
+                        btnMusic.innerHTML = '🎵 音乐: OFF';
+                        btnMusic.classList.remove('active');
+                        if (this.gameMusic) {
+                            this.gameMusic.stop();
+                            this.gameMusic = null;
+                        }
+                    }
+                });
+            }
+
+            if (btnSfx) {
+                btnSfx.addEventListener('click', () => {
+                    window.gameAudio.sfxEnabled = !window.gameAudio.sfxEnabled;
+                    if (window.gameAudio.sfxEnabled) {
+                        btnSfx.innerHTML = '🔊 音效: ON';
+                        btnSfx.classList.add('active');
+                    } else {
+                        btnSfx.innerHTML = '🔊 音效: OFF';
+                        btnSfx.classList.remove('active');
+                    }
+                });
+            }
+        }
+
+        // 切换静音
+        toggleMute() {
+            window.gameAudio.musicEnabled = !window.gameAudio.musicEnabled;
+            window.gameAudio.sfxEnabled = !window.gameAudio.sfxEnabled;
+
+            const btnMusic = document.getElementById('btn-music');
+            const btnSfx = document.getElementById('btn-sfx');
+
+            if (window.gameAudio.musicEnabled) {
+                if (btnMusic) {
+                    btnMusic.innerHTML = '🎵 音乐: ON';
+                    btnMusic.classList.add('active');
+                }
+                if (!this.gameMusic && this.scene.key === 'GameScene') {
+                    this.gameMusic = this.sound.play('music-game', {
+                        volume: window.gameAudio.musicVolume,
+                        loop: true
+                    });
+                }
+            } else {
+                if (btnMusic) {
+                    btnMusic.innerHTML = '🎵 音乐: OFF';
+                    btnMusic.classList.remove('active');
+                }
+                if (this.gameMusic) {
+                    this.gameMusic.stop();
+                    this.gameMusic = null;
+                }
+            }
+
+            if (window.gameAudio.sfxEnabled) {
+                if (btnSfx) {
+                    btnSfx.innerHTML = '🔊 音效: ON';
+                    btnSfx.classList.add('active');
+                }
+            } else {
+                if (btnSfx) {
+                    btnSfx.innerHTML = '🔊 音效: OFF';
+                    btnSfx.classList.remove('active');
+                }
+            }
         }
     }
 

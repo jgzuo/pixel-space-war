@@ -178,6 +178,64 @@
             font-weight: bold;
         }
 
+        .powerup-status {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+
+        .powerup-indicator {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 8px 15px;
+            border-radius: 20px;
+            color: white;
+            font-size: 12px;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+            animation: slideIn 0.3s ease-out;
+            min-width: 120px;
+        }
+
+        .powerup-indicator span {
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        .powerup-bar {
+            background: rgba(0, 0, 0, 0.3);
+            height: 6px;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .powerup-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #f093fb 0%, #f5576c 100%);
+            width: 100%;
+            animation: countdown 10s linear;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes countdown {
+            from {
+                width: 100%;
+            }
+            to {
+                width: 0%;
+            }
+        }
+
         footer {
             text-align: center;
             margin-top: 25px;
@@ -308,12 +366,44 @@
                 <div class="stat-value" id="score">0</div>
             </div>
             <div class="stat-item">
+                <div class="stat-label">最高分 HIGH</div>
+                <div class="stat-value" id="highscore">0</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">连击 COMBO</div>
+                <div class="stat-value" id="combo">x1</div>
+            </div>
+            <div class="stat-item">
                 <div class="stat-label">关卡 LEVEL</div>
                 <div class="stat-value" id="level">1</div>
             </div>
             <div class="stat-item">
+                <div class="stat-label">进度 PROGRESS</div>
+                <div class="stat-value" id="progress">0%</div>
+            </div>
+            <div class="stat-item">
                 <div class="stat-label">生命 LIVES</div>
                 <div class="stat-value" id="lives">❤️❤️❤️</div>
+            </div>
+        </div>
+
+        <!-- Power-up状态指示 -->
+        <div class="powerup-status" id="powerup-status">
+            <div class="powerup-indicator" id="pu-shield" style="display: none;">
+                <span>🛡️ 护盾</span>
+                <div class="powerup-bar"><div class="powerup-fill"></div></div>
+            </div>
+            <div class="powerup-indicator" id="pu-speed" style="display: none;">
+                <span>⚡ 加速</span>
+                <div class="powerup-bar"><div class="powerup-fill"></div></div>
+            </div>
+            <div class="powerup-indicator" id="pu-rapid" style="display: none;">
+                <span>🔫 速射</span>
+                <div class="powerup-bar"><div class="powerup-fill"></div></div>
+            </div>
+            <div class="powerup-indicator" id="pu-spread" style="display: none;">
+                <span>💥 散弹</span>
+                <div class="powerup-bar"><div class="powerup-fill"></div></div>
             </div>
         </div>
 
@@ -557,6 +647,19 @@
             this.lastFired = 0;
             this.spreadShot = false;
 
+            // 连击系统
+            this.combo = 0;
+            this.comboTimer = 0;
+            this.maxCombo = 0;
+            this.comboMultiplier = 1;
+
+            // 关卡进度
+            this.levelProgress = 0;
+            this.levelTarget = 500; // 第一关目标分数
+
+            // 高分系统 - 从 localStorage 读取
+            this.highScore = parseInt(localStorage.getItem('pixelSpaceWarHighScore')) || 0;
+
             // Power-up状态
             this.activePowerUps = {
                 shield: false,
@@ -624,7 +727,8 @@
                 right: Phaser.Input.Keyboard.KeyCodes.D,
                 space: Phaser.Input.Keyboard.KeyCodes.SPACE,
                 pause: Phaser.Input.Keyboard.KeyCodes.P,
-                mute: Phaser.Input.Keyboard.KeyCodes.M
+                mute: Phaser.Input.Keyboard.KeyCodes.M,
+                restart: Phaser.Input.Keyboard.KeyCodes.R
             });
 
             // 空格键连续射击
@@ -641,6 +745,9 @@
 
             // 静音键
             this.wasd.mute.on('down', this.toggleMute, this);
+
+            // 重启键（仅在游戏结束时有效）
+            this.wasd.restart.on('down', this.restartGame, this);
 
             // UI更新
             this.updateUI();
@@ -771,19 +878,19 @@
         getLevelConfig() {
             const configs = {
                 1: {
-                    spawnRate: 1500, // 1.5秒生成一个
+                    spawnRate: 1200, // 从1500降至1200，更快节奏
                     types: ['small'],
-                    maxEnemies: 8 // 同时存在的最大敌人数
+                    maxEnemies: 10 // 从8增至10，更多敌人
                 },
                 2: {
-                    spawnRate: 1200,
+                    spawnRate: 1000, // 从1200降至1000
                     types: ['small', 'small', 'medium'], // small出现概率更高
-                    maxEnemies: 12
+                    maxEnemies: 14 // 从12增至14
                 },
                 3: {
-                    spawnRate: 1000,
+                    spawnRate: 800, // 从1000降至800，高难度
                     types: ['small', 'small', 'small', 'medium', 'big'],
-                    maxEnemies: 15
+                    maxEnemies: 18 // 从15增至18，终极挑战
                 }
             };
 
@@ -823,24 +930,24 @@
                     enemy = this.enemies.create(x, y, 'enemy-small');
                     health = 1;
                     speed = 150;
-                    points = 10;
+                    points = 15; // 从10提升到15，促进早期关卡进度
                     enemy.setScale(2);
                     canShoot = false;
                     break;
                 case 'medium':
                     enemy = this.enemies.create(x, y, 'enemy-medium');
-                    health = 2;
+                    health = 3; // 从2提升到3，增加挑战性
                     speed = 100;
-                    points = 25;
+                    points = 35; // 从25提升到35，匹配血量提升
                     enemy.setScale(2);
                     canShoot = true;
                     shootRate = 3000; // 每3秒射击一次
                     break;
                 case 'big':
                     enemy = this.enemies.create(x, y, 'enemy-big');
-                    health = 5;
+                    health = 6; // 从5提升到6，更具挑战性
                     speed = 60;
-                    points = 50;
+                    points = 75; // 从50提升到75，奖励击败强敌
                     enemy.setScale(1.5);
                     canShoot = true;
                     shootRate = 2000; // 每2秒射击一次
@@ -966,8 +1073,23 @@
             if (health <= 0) {
                 this.destroyEnemy(enemy);
             } else {
-                // 受伤闪烁
+                // 受伤闪烁和粒子效果
                 enemy.setTint(0xff0000);
+
+                // 小火花粒子
+                const spark = this.add.particles(0, 0, 'laser', {
+                    x: bullet.x,
+                    y: bullet.y,
+                    speed: { min: 50, max: 100 },
+                    angle: { min: 0, max: 360 },
+                    scale: { start: 1, end: 0 },
+                    lifespan: 200,
+                    quantity: 8,
+                    blendMode: 'ADD',
+                    tint: 0xffff00
+                });
+                this.time.delayedCall(200, () => spark.destroy());
+
                 this.time.delayedCall(100, () => enemy.clearTint());
             }
         }
@@ -986,30 +1108,154 @@
                 }
             }
 
-            const points = enemy.getData('points');
+            // 连击系统
+            this.combo++;
+            this.comboTimer = 3000; // 3秒内继续击杀保持连击
+            this.maxCombo = Math.max(this.maxCombo, this.combo);
+
+            // 计算连击倍率
+            if (this.combo >= 10) {
+                this.comboMultiplier = 3;
+            } else if (this.combo >= 5) {
+                this.comboMultiplier = 2;
+            } else {
+                this.comboMultiplier = 1;
+            }
+
+            const basePoints = enemy.getData('points');
+            const points = basePoints * this.comboMultiplier;
             this.score += points;
+            this.levelProgress += points;
+
+            // 浮动得分显示
+            this.showFloatingScore(enemy.x, enemy.y, points, this.comboMultiplier);
+
+            // 连击提示（每5连击显示一次）
+            if (this.combo % 5 === 0 && this.combo >= 5) {
+                this.showComboText(enemy.x, enemy.y, this.combo);
+            }
+
             this.updateUI();
 
-            // 爆炸效果
-            const explosion = this.add.particles(0, 0, 'laser', {
+            // 增强的爆炸效果 - 根据敌人类型调整
+            const enemyType = enemy.getData('type');
+            let explosionSize, explosionColor, particleCount, shakeIntensity;
+
+            if (enemyType === 'big') {
+                explosionSize = 4;
+                explosionColor = 0xff4444;
+                particleCount = 50;
+                shakeIntensity = 5;
+            } else if (enemyType === 'medium') {
+                explosionSize = 3;
+                explosionColor = 0xff8844;
+                particleCount = 35;
+                shakeIntensity = 3;
+            } else {
+                explosionSize = 2;
+                explosionColor = 0xffaa88;
+                particleCount = 20;
+                shakeIntensity = 0;
+            }
+
+            // 第一阶段爆炸
+            const explosion1 = this.add.particles(0, 0, 'laser', {
                 x: enemy.x,
                 y: enemy.y,
-                speed: { min: 50, max: 150 },
+                speed: { min: 80, max: 200 },
                 angle: { min: 0, max: 360 },
-                scale: { start: 2, end: 0 },
-                lifespan: 500,
-                quantity: 20,
+                scale: { start: explosionSize, end: 0 },
+                lifespan: 400,
+                quantity: particleCount,
                 blendMode: 'ADD',
-                tint: 0xff6b6b
+                tint: explosionColor,
+                emitting: false
             });
-            this.time.delayedCall(500, () => explosion.destroy());
+            explosion1.explode(50, enemy.x, enemy.y);
+
+            // 第二阶段爆炸（延迟100ms）
+            this.time.delayedCall(100, () => {
+                const explosion2 = this.add.particles(0, 0, 'laser', {
+                    x: enemy.x,
+                    y: enemy.y,
+                    speed: { min: 40, max: 120 },
+                    angle: { min: 0, max: 360 },
+                    scale: { start: explosionSize * 0.7, end: 0 },
+                    lifespan: 600,
+                    quantity: Math.floor(particleCount * 0.6),
+                    blendMode: 'ADD',
+                    tint: 0xffff00,
+                    emitting: false
+                });
+                explosion2.explode(30, enemy.x, enemy.y);
+            });
+
+            // 屏幕震动效果（大中敌人）
+            if (shakeIntensity > 0) {
+                this.cameras.main.shake(150, shakeIntensity * 0.003);
+            }
+
+            // 清理粒子
+            this.time.delayedCall(800, () => {
+                if (explosion1) explosion1.destroy();
+            });
 
             // 道具掉落
             if (Math.random() < 0.15) {
                 this.spawnPowerUp(enemy.x, enemy.y);
             }
 
+            // 检查关卡进度
+            if (this.levelProgress >= this.levelTarget) {
+                this.nextLevel();
+            }
+
             enemy.destroy();
+        }
+
+        showFloatingScore(x, y, points, multiplier) {
+            const scoreText = this.add.text(x, y, `+${points}`, {
+                fontFamily: 'Press Start 2P',
+                fontSize: '16px',
+                color: multiplier >= 3 ? '#ff00ff' : multiplier >= 2 ? '#ffff00' : '#ffffff',
+                stroke: '#000000',
+                strokeThickness: 4
+            }).setOrigin(0.5).setDepth(100);
+
+            // 显示倍率
+            if (multiplier > 1) {
+                scoreText.setText(`+${points} x${multiplier}`);
+            }
+
+            // 向上飘动并淡出
+            this.tweens.add({
+                targets: scoreText,
+                y: y - 50,
+                alpha: 0,
+                duration: 1000,
+                ease: 'Power2',
+                onComplete: () => scoreText.destroy()
+            });
+        }
+
+        showComboText(x, y, combo) {
+            const comboText = this.add.text(x, y, `${combo} COMBO!`, {
+                fontFamily: 'Press Start 2P',
+                fontSize: '20px',
+                color: '#ff6600',
+                stroke: '#000000',
+                strokeThickness: 6
+            }).setOrigin(0.5).setDepth(100);
+
+            // 脉冲效果
+            this.tweens.add({
+                targets: comboText,
+                scale: { from: 0.5, to: 1.5 },
+                alpha: { from: 1, to: 0 },
+                duration: 800,
+                ease: 'Power2',
+                onComplete: () => comboText.destroy()
+            });
         }
 
         hitPlayer(player, bullet) {
@@ -1287,6 +1533,16 @@
                 this.shieldGraphics.x = this.player.x;
                 this.shieldGraphics.y = this.player.y;
             }
+
+            // 连击计时器
+            if (this.comboTimer > 0) {
+                this.comboTimer -= this.game.loop.delta;
+                if (this.comboTimer <= 0) {
+                    // 连击超时，重置
+                    this.combo = 0;
+                    this.comboMultiplier = 1;
+                }
+            }
         }
 
         fireBullet() {
@@ -1357,6 +1613,11 @@
                 this.victory();
             } else {
                 this.score += this.level * 1000;
+
+                // 设置新关卡目标
+                this.levelProgress = 0;
+                this.levelTarget = this.level * 1000; // 第2关2000，第3关3000
+
                 this.updateUI();
 
                 // 更新敌人生成频率
@@ -1406,6 +1667,50 @@
             document.getElementById('score').textContent = this.score;
             document.getElementById('level').textContent = this.level;
             document.getElementById('lives').textContent = '❤️'.repeat(this.lives);
+
+            // 更新最高分显示
+            const highScoreEl = document.getElementById('highscore');
+            if (highScoreEl) {
+                highScoreEl.textContent = this.highScore;
+            }
+
+            // 更新连击显示
+            const comboEl = document.getElementById('combo');
+            if (comboEl) {
+                comboEl.textContent = `x${this.comboMultiplier}`;
+                comboEl.style.color = this.comboMultiplier >= 3 ? '#ff00ff' : this.comboMultiplier >= 2 ? '#ffff00' : '#ffffff';
+            }
+
+            // 更新关卡进度
+            const progressEl = document.getElementById('progress');
+            if (progressEl) {
+                const progress = Math.min(100, Math.floor((this.levelProgress / this.levelTarget) * 100));
+                progressEl.textContent = `${progress}%`;
+            }
+
+            // 更新power-up状态指示
+            this.updatePowerUpIndicators();
+        }
+
+        updatePowerUpIndicators() {
+            const powerups = ['shield', 'speed', 'rapid', 'spread'];
+            powerups.forEach(pu => {
+                const el = document.getElementById(`pu-${pu}`);
+                if (el) {
+                    if (this.activePowerUps[pu]) {
+                        el.style.display = 'block';
+                        // 重置动画
+                        const fill = el.querySelector('.powerup-fill');
+                        if (fill) {
+                            fill.style.animation = 'none';
+                            fill.offsetHeight; // 触发重排
+                            fill.style.animation = 'countdown 10s linear';
+                        }
+                    } else {
+                        el.style.display = 'none';
+                    }
+                }
+            });
         }
 
         gameOver() {
@@ -1427,10 +1732,19 @@
                 }
             }
 
+            // 保存最高分
+            if (this.score > this.highScore) {
+                this.highScore = this.score;
+                localStorage.setItem('pixelSpaceWarHighScore', this.highScore);
+            }
+
             this.physics.pause();
             this.enemySpawnEvent.destroy();
 
-            const gameOverText = this.add.text(400, 300, '游戏结束\nGAME OVER', {
+            // 标记游戏已结束
+            this.isGameOver = true;
+
+            const gameOverText = this.add.text(400, 180, '游戏结束\nGAME OVER', {
                 fontFamily: 'Press Start 2P',
                 fontSize: '32px',
                 color: '#ff0000',
@@ -1438,7 +1752,7 @@
                 strokeThickness: 6
             }).setOrigin(0.5).setDepth(100);
 
-            const scoreText = this.add.text(400, 400, `最终分数: ${this.score}`, {
+            const scoreText = this.add.text(400, 260, `最终分数: ${this.score}`, {
                 fontFamily: 'Noto Sans SC',
                 fontSize: '24px',
                 color: '#ffffff',
@@ -1446,8 +1760,37 @@
                 strokeThickness: 4
             }).setOrigin(0.5).setDepth(100);
 
-            this.time.delayedCall(5000, () => {
-                this.scene.start('MenuScene');
+            const highScoreText = this.add.text(400, 300, `最高分: ${this.highScore}`, {
+                fontFamily: 'Noto Sans SC',
+                fontSize: '20px',
+                color: '#00ff00',
+                stroke: '#000000',
+                strokeThickness: 3
+            }).setOrigin(0.5).setDepth(100);
+
+            const maxComboText = this.add.text(400, 340, `最大连击: ${this.maxCombo}`, {
+                fontFamily: 'Noto Sans SC',
+                fontSize: '18px',
+                color: '#ffff00',
+                stroke: '#000000',
+                strokeThickness: 3
+            }).setOrigin(0.5).setDepth(100);
+
+            const restartText = this.add.text(400, 400, '按 R 键重新开始\nPress R to Restart', {
+                fontFamily: 'Noto Sans SC',
+                fontSize: '16px',
+                color: '#667eea',
+                stroke: '#000000',
+                strokeThickness: 2
+            }).setOrigin(0.5).setDepth(100);
+
+            // 闪烁提示
+            this.tweens.add({
+                targets: restartText,
+                alpha: 0.3,
+                duration: 500,
+                yoyo: true,
+                repeat: -1
             });
         }
 
@@ -1470,10 +1813,19 @@
                 }
             }
 
+            // 保存最高分
+            if (this.score > this.highScore) {
+                this.highScore = this.score;
+                localStorage.setItem('pixelSpaceWarHighScore', this.highScore);
+            }
+
             this.physics.pause();
             this.enemySpawnEvent.destroy();
 
-            const victoryText = this.add.text(400, 300, '恭喜通关！\nVICTORY!', {
+            // 标记游戏已胜利
+            this.isGameOver = true;
+
+            const victoryText = this.add.text(400, 180, '恭喜通关！\nVICTORY!', {
                 fontFamily: 'Press Start 2P',
                 fontSize: '32px',
                 color: '#00ff00',
@@ -1481,7 +1833,7 @@
                 strokeThickness: 6
             }).setOrigin(0.5).setDepth(100);
 
-            const scoreText = this.add.text(400, 400, `最终分数: ${this.score}`, {
+            const scoreText = this.add.text(400, 260, `最终分数: ${this.score}`, {
                 fontFamily: 'Noto Sans SC',
                 fontSize: '24px',
                 color: '#ffffff',
@@ -1489,8 +1841,37 @@
                 strokeThickness: 4
             }).setOrigin(0.5).setDepth(100);
 
-            this.time.delayedCall(5000, () => {
-                this.scene.start('MenuScene');
+            const highScoreText = this.add.text(400, 300, `最高分: ${this.highScore}`, {
+                fontFamily: 'Noto Sans SC',
+                fontSize: '20px',
+                color: '#00ff00',
+                stroke: '#000000',
+                strokeThickness: 3
+            }).setOrigin(0.5).setDepth(100);
+
+            const maxComboText = this.add.text(400, 340, `最大连击: ${this.maxCombo}`, {
+                fontFamily: 'Noto Sans SC',
+                fontSize: '18px',
+                color: '#ffff00',
+                stroke: '#000000',
+                strokeThickness: 3
+            }).setOrigin(0.5).setDepth(100);
+
+            const restartText = this.add.text(400, 400, '按 R 键重新开始\nPress R to Restart', {
+                fontFamily: 'Noto Sans SC',
+                fontSize: '16px',
+                color: '#667eea',
+                stroke: '#000000',
+                strokeThickness: 2
+            }).setOrigin(0.5).setDepth(100);
+
+            // 闪烁提示
+            this.tweens.add({
+                targets: restartText,
+                alpha: 0.3,
+                duration: 500,
+                yoyo: true,
+                repeat: -1
             });
         }
 
@@ -1589,6 +1970,15 @@
                     btnSfx.classList.remove('active');
                 }
             }
+        }
+
+        // 重启游戏
+        restartGame() {
+            // 只在游戏结束时才允许重启
+            if (!this.isGameOver) return;
+
+            // 重启场景
+            this.scene.restart();
         }
     }
 

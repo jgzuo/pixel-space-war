@@ -16,7 +16,7 @@ A classic retro pixel-art space shooter game
 
 ---
 
-<a href="https://zuojg.github.io/pixel-space-war/">
+<a href="https://jgzuo.github.io/pixel-space-war/">
   <img src="https://img.shields.io/badge/🎮-在线游戏-667eea?style=for-the-badge&logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48cGF0aCBmaWxsPSIjZmZmIiBkPSJNMjU2IDhDMTE5IDggOCAxMTkgOCAyNTZzMTExIDI0OCAyNDggMjQ4IDI0OC0xMTEgMjQ4LTI0OFMzOTMgOCAyNTYgOHptMTI4IDI0OGwtOTYgOTYtOTYtOTZoNjR2LTEyOGgtNjRsOTYtOTYgOTYgOTZoNjR2MTI4aDY0eiIvPjwvc3ZnPg==" alt="Play Now">
 </a>
 
@@ -76,7 +76,7 @@ A classic retro pixel-art space shooter game
 
 #### 在线游玩
 
-直接访问 [https://zuojg.github.io/pixel-space-war/](https://zuojg.github.io/pixel-space-war/)
+直接访问 [https://jgzuo.github.io/pixel-space-war/](https://jgzuo.github.io/pixel-space-war/)
 
 无需下载，打开即玩！
 
@@ -213,7 +213,7 @@ pixel-space-war/
 
 #### Play Online
 
-Visit [https://zuojg.github.io/pixel-space-war/](https://zuojg.github.io/pixel-space-war/)
+Visit [https://jgzuo.github.io/pixel-space-war/](https://jgzuo.github.io/pixel-space-war/)
 
 No download required!
 

@@ -1,0 +1,1119 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Pixel Space War - 一款经典的复古像素风格太空射击游戏">
+    <title>Pixel Space War | 像素太空战争</title>
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Noto+Sans+SC:wght@400;700&display=swap" rel="stylesheet">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+            padding: 30px;
+            max-width: 900px;
+            width: 100%;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            font-family: 'Press Start 2P', cursive;
+            color: #2c3e50;
+            font-size: 24px;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .subtitle {
+            color: #7f8c8d;
+            font-size: 14px;
+            margin-bottom: 15px;
+        }
+
+        .controls-info {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .control-item {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .control-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        }
+
+        .control-item kbd {
+            background: rgba(255, 255, 255, 0.3);
+            padding: 4px 10px;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+        }
+
+        #game-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            margin: 0 auto;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+            background: #0a0a1a;
+        }
+
+        #game-container canvas {
+            display: block;
+            margin: 0 auto;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+
+        .game-stats {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: 15px 25px;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            border-radius: 15px;
+            color: white;
+            box-shadow: 0 4px 15px rgba(240, 147, 251, 0.4);
+            transition: transform 0.2s;
+        }
+
+        .stat-item:hover {
+            transform: scale(1.05);
+        }
+
+        .stat-label {
+            font-size: 11px;
+            opacity: 0.9;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 25px;
+            color: #95a5a6;
+            font-size: 12px;
+        }
+
+        footer a {
+            color: #667eea;
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+
+        footer a:hover {
+            color: #764ba2;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #2c3e50;
+            font-size: 16px;
+        }
+
+        .loading::after {
+            content: '...';
+            animation: dots 1.5s steps(4, end) infinite;
+        }
+
+        @keyframes dots {
+            0%, 20% { content: '.'; }
+            40% { content: '..'; }
+            60%, 100% { content: '...'; }
+        }
+
+        .mobile-controls {
+            display: none;
+            margin-top: 20px;
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 18px;
+            }
+
+            .controls-info {
+                gap: 10px;
+            }
+
+            .control-item {
+                font-size: 10px;
+                padding: 8px 15px;
+            }
+
+            .mobile-controls {
+                display: flex;
+                justify-content: center;
+                gap: 10px;
+            }
+
+            .mobile-btn {
+                width: 60px;
+                height: 60px;
+                background: rgba(102, 126, 234, 0.3);
+                border: 2px solid rgba(102, 126, 234, 0.6);
+                border-radius: 50%;
+                font-size: 24px;
+                color: white;
+                cursor: pointer;
+                user-select: none;
+                -webkit-user-select: none;
+                touch-action: manipulation;
+            }
+
+            .mobile-btn:active {
+                background: rgba(102, 126, 234, 0.6);
+                transform: scale(0.95);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🚀 PIXEL SPACE WAR</h1>
+            <p class="subtitle">像素太空战争 - 经典复古射击游戏</p>
+        </header>
+
+        <div class="controls-info">
+            <div class="control-item">
+                <kbd>WASD</kbd> 或 <kbd>↑↓←→</kbd> 移动
+            </div>
+            <div class="control-item">
+                <kbd>空格</kbd> 射击
+            </div>
+            <div class="control-item">
+                <kbd>P</kbd> 暂停
+            </div>
+        </div>
+
+        <div id="game-container">
+            <div class="loading">游戏加载中</div>
+        </div>
+
+        <div class="mobile-controls">
+            <button class="mobile-btn" id="btn-left">←</button>
+            <button class="mobile-btn" id="btn-right">→</button>
+            <button class="mobile-btn" id="btn-up">↑</button>
+            <button class="mobile-btn" id="btn-down">↓</button>
+            <button class="mobile-btn" id="btn-fire">🔥</button>
+        </div>
+
+        <div class="game-stats">
+            <div class="stat-item">
+                <div class="stat-label">分数 SCORE</div>
+                <div class="stat-value" id="score">0</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">关卡 LEVEL</div>
+                <div class="stat-value" id="level">1</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">生命 LIVES</div>
+                <div class="stat-value" id="lives">❤️❤️❤️</div>
+            </div>
+        </div>
+
+        <footer>
+            <p>
+                使用键盘控制飞船，消灭所有敌人通关！
+                <a href="https://github.com/zuojg/pixel-space-war" target="_blank">GitHub</a>
+            </p>
+        </footer>
+    </div>
+
+    <!-- Phaser.js -->
+    <script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
+
+    <script>
+    // ========================================
+    // PIXEL SPACE WAR - 主游戏逻辑
+    // ========================================
+
+    class BootScene extends Phaser.Scene {
+        constructor() {
+            super({ key: 'BootScene' });
+        }
+
+        preload() {
+            // 创建加载进度条
+            const progressBar = this.add.graphics();
+            const width = this.cameras.main.width;
+            const height = this.cameras.main.height;
+
+            this.load.on('progress', (value) => {
+                progressBar.clear();
+                progressBar.fillStyle(0x667eea, 1);
+                progressBar.fillRect(width / 4, height / 2 - 30, (width / 2) * value, 50);
+            });
+
+            this.load.on('complete', () => {
+                progressBar.destroy();
+            });
+
+            // 加载精灵图
+            this.load.spritesheet('ship', 'assets/spritesheets/ship.png', {
+                frameWidth: 32,
+                frameHeight: 32
+            });
+
+            this.load.spritesheet('enemy-small', 'assets/spritesheets/enemy-small.png', {
+                frameWidth: 32,
+                frameHeight: 32
+            });
+
+            this.load.spritesheet('enemy-medium', 'assets/spritesheets/enemy-medium.png', {
+                frameWidth: 32,
+                frameHeight: 32
+            });
+
+            this.load.spritesheet('enemy-big', 'assets/spritesheets/enemy-big.png', {
+                frameWidth: 64,
+                frameHeight: 64
+            });
+
+            this.load.spritesheet('laser', 'assets/spritesheets/laser-bolts.png', {
+                frameWidth: 16,
+                frameHeight: 16
+            });
+
+            this.load.spritesheet('explosion', 'assets/spritesheets/explosion.png', {
+                frameWidth: 32,
+                frameHeight: 32
+            });
+
+            this.load.spritesheet('powerup', 'assets/spritesheets/power-up.png', {
+                frameWidth: 32,
+                frameHeight: 32
+            });
+
+            // 加载背景
+            this.load.image('bg-base', 'assets/backgrounds/parallax-space-backgound.png');
+            this.load.image('bg-stars', 'assets/backgrounds/parallax-space-stars.png');
+            this.load.image('bg-planets', 'assets/backgrounds/parallax-space-far-planets.png');
+            this.load.image('bg-planet', 'assets/backgrounds/parallax-space-big-planet.png');
+        }
+
+        create() {
+            // 创建爆炸动画
+            this.anims.create({
+                key: 'explode',
+                frames: this.anims.generateFrameNumbers('explosion', { start: 0, end: 11 }),
+                frameRate: 20,
+                hideOnComplete: true
+            });
+
+            // 飞船引擎动画
+            this.anims.create({
+                key: 'ship-engine',
+                frames: this.anims.generateFrameNumbers('ship', { start: 0, end: 2 }),
+                frameRate: 10,
+                repeat: -1
+            });
+
+            this.scene.start('MenuScene');
+        }
+    }
+
+    class MenuScene extends Phaser.Scene {
+        constructor() {
+            super({ key: 'MenuScene' });
+        }
+
+        create() {
+            const { width, height } = this.cameras.main;
+
+            // 标题
+            const title = this.add.text(width / 2, height / 3, 'PIXEL SPACE WAR', {
+                fontFamily: 'Press Start 2P',
+                fontSize: '32px',
+                color: '#667eea'
+            }).setOrigin(0.5);
+
+            const subtitle = this.add.text(width / 2, height / 3 + 60, '像素太空战争', {
+                fontFamily: 'Noto Sans SC',
+                fontSize: '20px',
+                color: '#764ba2'
+            }).setOrigin(0.5);
+
+            // 开始按钮
+            const startButton = this.add.text(width / 2, height / 2 + 50, '开始游戏\nSTART GAME', {
+                fontFamily: 'Press Start 2P',
+                fontSize: '16px',
+                color: '#ffffff',
+                backgroundColor: '#667eea',
+                padding: { x: 20, y: 15 }
+            }).setOrigin(0.5);
+
+            startButton.setInteractive({ useHandCursor: true });
+            startButton.on('pointerdown', () => {
+                this.scene.start('GameScene');
+            });
+
+            startButton.on('pointerover', () => {
+                startButton.setScale(1.1);
+            });
+
+            startButton.on('pointerout', () => {
+                startButton.setScale(1);
+            });
+
+            // 操作说明
+            const instructions = this.add.text(width / 2, height - 100, [
+                'WASD / 方向键 - 移动',
+                '空格键 - 射击',
+                'P键 - 暂停游戏'
+            ].join('\n'), {
+                fontFamily: 'Noto Sans SC',
+                fontSize: '14px',
+                color: '#7f8c8d',
+                align: 'center'
+            }).setOrigin(0.5);
+
+            // 闪烁效果
+            this.tweens.add({
+                targets: startButton,
+                alpha: 0.7,
+                duration: 800,
+                yoyo: true,
+                repeat: -1
+            });
+        }
+    }
+
+    class GameScene extends Phaser.Scene {
+        constructor() {
+            super({ key: 'GameScene' });
+        }
+
+        create() {
+            // 游戏状态
+            this.score = 0;
+            this.level = 1;
+            this.lives = 3;
+            this.wave = 1;
+            this.isPaused = false;
+            this.powerUpTimer = 0;
+            this.fireRate = 300;
+            this.lastFired = 0;
+            this.spreadShot = false;
+
+            // 创建视差背景
+            this.createBackgrounds();
+
+            // 创建玩家
+            this.createPlayer();
+
+            // 创建子弹组
+            this.bullets = this.physics.add.group({
+                defaultKey: 'laser',
+                maxSize: 50
+            });
+
+            this.enemyBullets = this.physics.add.group({
+                defaultKey: 'laser',
+                maxSize: 100
+            });
+
+            // 创建敌人组
+            this.enemies = this.physics.add.group();
+            this.powerUps = this.physics.add.group();
+
+            // 碰撞检测
+            this.physics.add.overlap(this.bullets, this.enemies, this.hitEnemy, null, this);
+            this.physics.add.overlap(this.enemyBullets, this.player, this.hitPlayer, null, this);
+            this.physics.add.overlap(this.player, this.enemies, this.crashEnemy, null, this);
+            this.physics.add.overlap(this.player, this.powerUps, this.collectPowerUp, null, this);
+
+            // 敌人生成事件
+            this.enemySpawnEvent = this.time.addEvent({
+                delay: 2000,
+                callback: this.spawnEnemies,
+                callbackScope: this,
+                loop: true
+            });
+
+            // 键盘输入
+            this.cursors = this.input.keyboard.createCursorKeys();
+            this.wasd = this.input.keyboard.addKeys({
+                up: Phaser.Input.Keyboard.KeyCodes.W,
+                down: Phaser.Input.Keyboard.KeyCodes.S,
+                left: Phaser.Input.Keyboard.KeyCodes.A,
+                right: Phaser.Input.Keyboard.KeyCodes.D,
+                space: Phaser.Input.Keyboard.KeyCodes.SPACE,
+                pause: Phaser.Input.Keyboard.KeyCodes.P
+            });
+
+            // 空格键连续射击
+            this.wasd.space.on('down', () => {
+                this.isFiring = true;
+            });
+
+            this.wasd.space.on('up', () => {
+                this.isFiring = false;
+            });
+
+            // 暂停键
+            this.wasd.pause.on('down', this.togglePause, this);
+
+            // UI更新
+            this.updateUI();
+
+            // 粒子发射器（引擎尾迹）
+            this.engineEmitter = this.add.particles(0, 0, 'laser', {
+                x: this.player.x,
+                y: this.player.y + 20,
+                speedY: 100,
+                lifespan: 300,
+                scale: { start: 0.5, end: 0 },
+                quantity: 1,
+                blendMode: 'ADD',
+                tint: 0x667eea,
+                frequency: 50,
+                emitZone: {
+                    source: new Phaser.Geom.Circle(0, 15, 5),
+                    type: 'edge',
+                    quantity: 3
+                }
+            });
+
+            // 开始第一波
+            this.startWave();
+        }
+
+        createBackgrounds() {
+            const { width, height } = this.cameras.main;
+
+            // 创建多层背景
+            this.bg1 = this.add.tileSprite(0, 0, width, height, 'bg-base').setOrigin(0, 0);
+            this.bg2 = this.add.tileSprite(0, 0, width, height, 'bg-planets').setOrigin(0, 0);
+            this.bg3 = this.add.tileSprite(0, 0, width, height, 'bg-stars').setOrigin(0, 0);
+            this.bg4 = this.add.tileSprite(0, 0, width, height, 'bg-planet').setOrigin(0, 0);
+        }
+
+        createPlayer() {
+            this.player = this.physics.add.sprite(400, 500, 'ship');
+            this.player.play('ship-engine');
+            this.player.setCollideWorldBounds(true);
+            this.player.setScale(2);
+            this.player.setDepth(10);
+        }
+
+        startWave() {
+            const levelConfig = this.getLevelConfig();
+            const waveConfig = levelConfig.waves[this.wave - 1] || levelConfig.waves[levelConfig.waves.length - 1];
+
+            // 显示关卡信息
+            const waveText = this.add.text(400, 300, `关卡 ${this.level} - 第 ${this.wave} 波`, {
+                fontFamily: 'Noto Sans SC',
+                fontSize: '32px',
+                color: '#ffffff',
+                stroke: '#000000',
+                strokeThickness: 6
+            }).setOrigin(0.5).setDepth(100);
+
+            this.tweens.add({
+                targets: waveText,
+                alpha: 0,
+                y: 250,
+                duration: 2000,
+                onComplete: () => waveText.destroy()
+            });
+
+            this.enemiesToSpawn = waveConfig.enemies;
+            this.enemiesSpawned = 0;
+        }
+
+        getLevelConfig() {
+            const configs = {
+                1: {
+                    waves: Array(10).fill(null).map((_, i) => ({
+                        enemies: 3 + Math.floor(i / 3),
+                        types: ['small']
+                    })),
+                    spawnRate: 2000
+                },
+                2: {
+                    waves: [
+                        ...Array(5).fill(null).map(() => ({ enemies: 5, types: ['small', 'medium'] })),
+                        ...Array(10).fill(null).map((_, i) => ({
+                            enemies: 3 + Math.floor(i / 2),
+                            types: ['small', 'medium']
+                        }))
+                    ],
+                    spawnRate: 1800
+                },
+                3: {
+                    waves: [
+                        ...Array(5).fill(null).map(() => ({ enemies: 8, types: ['small', 'medium'] })),
+                        ...Array(5).fill(null).map(() => ({ enemies: 3, types: ['small', 'medium', 'big'] })),
+                        ...Array(10).fill(null).map((_, i) => ({
+                            enemies: 5 + Math.floor(i / 2),
+                            types: ['small', 'medium', 'big']
+                        }))
+                    ],
+                    spawnRate: 1500
+                }
+            };
+
+            return configs[this.level] || configs[3];
+        }
+
+        spawnEnemies() {
+            if (this.isPaused || this.enemiesSpawned >= this.enemiesToSpawn) return;
+
+            const levelConfig = this.getLevelConfig();
+            const waveConfig = levelConfig.waves[this.wave - 1] || levelConfig.waves[0];
+
+            if (this.enemiesSpawned < waveConfig.enemies.length) {
+                const type = waveConfig.enemies[this.enemiesSpawned];
+                this.spawnEnemy(type);
+                this.enemiesSpawned++;
+            }
+
+            // 检查波次是否完成
+            if (this.enemiesSpawned >= this.enemiesToSpawn && this.enemies.countActive() === 0) {
+                this.nextWave();
+            }
+        }
+
+        spawnEnemy(type) {
+            const x = Phaser.Math.Between(50, 750);
+            const y = -50;
+
+            let enemy;
+            let health;
+            let speed;
+            let points;
+
+            switch(type) {
+                case 'small':
+                    enemy = this.enemies.create(x, y, 'enemy-small');
+                    health = 1;
+                    speed = 150;
+                    points = 10;
+                    enemy.setScale(2);
+                    break;
+                case 'medium':
+                    enemy = this.enemies.create(x, y, 'enemy-medium');
+                    health = 2;
+                    speed = 100;
+                    points = 25;
+                    enemy.setScale(2);
+                    break;
+                case 'big':
+                    enemy = this.enemies.create(x, y, 'enemy-big');
+                    health = 5;
+                    speed = 60;
+                    points = 50;
+                    enemy.setScale(1.5);
+                    break;
+            }
+
+            enemy.setData('health', health);
+            enemy.setData('points', points);
+            enemy.setData('type', type);
+            enemy.setData('speed', speed);
+            enemy.setDepth(5);
+
+            // 随机移动模式
+            enemy.setData('movePattern', Phaser.Math.Between(0, 1));
+            enemy.setData('moveTimer', 0);
+        }
+
+        updateEnemies(time, delta) {
+            this.enemies.children.entries.forEach(enemy => {
+                if (!enemy.active) return;
+
+                const speed = enemy.getData('speed');
+                const pattern = enemy.getData('movePattern');
+                const type = enemy.getData('type');
+
+                enemy.y += speed * (delta / 1000);
+
+                // 移动模式
+                if (pattern === 0 && type === 'medium') {
+                    enemy.x += Math.sin(enemy.y * 0.02) * 2;
+                } else if (pattern === 1 && type === 'medium') {
+                    enemy.x += Math.cos(enemy.y * 0.015) * 3;
+                } else if (type === 'big') {
+                    const angle = Phaser.Math.Angle.Between(enemy.x, enemy.y, this.player.x, this.player.y);
+                    enemy.x += Math.cos(angle) * speed * 0.3 * (delta / 1000);
+                }
+
+                // 敌人射击
+                if (type !== 'small' && Math.random() < 0.005) {
+                    this.enemyShoot(enemy);
+                }
+
+                // 移除屏幕外的敌人
+                if (enemy.y > 650) {
+                    enemy.destroy();
+                }
+            });
+        }
+
+        enemyShoot(enemy) {
+            const bullet = this.enemyBullets.get(enemy.x, enemy.y + 20);
+            if (bullet) {
+                bullet.setActive(true);
+                bullet.setVisible(true);
+                bullet.body.velocity.y = 300;
+                bullet.setScale(1.5);
+                bullet.setTint(0xff0000);
+            }
+        }
+
+        hitEnemy(bullet, enemy) {
+            bullet.destroy();
+
+            let health = enemy.getData('health') - 1;
+            enemy.setData('health', health);
+
+            if (health <= 0) {
+                this.destroyEnemy(enemy);
+            } else {
+                // 受伤闪烁
+                enemy.setTint(0xff0000);
+                this.time.delayedCall(100, () => enemy.clearTint());
+            }
+        }
+
+        destroyEnemy(enemy) {
+            const points = enemy.getData('points');
+            this.score += points;
+            this.updateUI();
+
+            // 爆炸效果
+            const explosion = this.add.particles(0, 0, 'laser', {
+                x: enemy.x,
+                y: enemy.y,
+                speed: { min: 50, max: 150 },
+                angle: { min: 0, max: 360 },
+                scale: { start: 2, end: 0 },
+                lifespan: 500,
+                quantity: 20,
+                blendMode: 'ADD',
+                tint: 0xff6b6b
+            });
+            this.time.delayedCall(500, () => explosion.destroy());
+
+            // 道具掉落
+            if (Math.random() < 0.15) {
+                this.spawnPowerUp(enemy.x, enemy.y);
+            }
+
+            enemy.destroy();
+        }
+
+        hitPlayer(player, bullet) {
+            bullet.destroy();
+            this.takeDamage();
+        }
+
+        crashEnemy(player, enemy) {
+            enemy.destroy();
+            this.takeDamage();
+        }
+
+        takeDamage() {
+            this.lives--;
+            this.updateUI();
+
+            // 受伤效果
+            this.player.setTint(0xff0000);
+            this.cameras.main.shake(200, 0.01);
+            this.time.delayedCall(200, () => this.player.clearTint());
+
+            if (this.lives <= 0) {
+                this.gameOver();
+            }
+        }
+
+        spawnPowerUp(x, y) {
+            const types = ['health', 'rapid', 'spread'];
+            const type = types[Math.floor(Math.random() * types.length)];
+
+            const powerUp = this.powerUps.create(x, y, 'powerup');
+            powerUp.setData('type', type);
+            powerUp.setScale(2);
+            powerUp.setVelocityY(50);
+
+            // 根据类型设置颜色
+            const colors = {
+                health: 0x00ff00,
+                rapid: 0xffff00,
+                spread: 0xff00ff
+            };
+            powerUp.setTint(colors[type]);
+        }
+
+        collectPowerUp(player, powerUp) {
+            const type = powerUp.getData('type');
+
+            switch(type) {
+                case 'health':
+                    if (this.lives < 3) {
+                        this.lives++;
+                        this.updateUI();
+                    }
+                    break;
+                case 'rapid':
+                    this.fireRate = 150;
+                    this.powerUpTimer = 10000;
+                    break;
+                case 'spread':
+                    this.spreadShot = true;
+                    this.powerUpTimer = 10000;
+                    break;
+            }
+
+            // 道具倒计时
+            if (this.powerUpTimer > 0) {
+                this.time.delayedCall(this.powerUpTimer, () => {
+                    this.fireRate = 300;
+                    this.spreadShot = false;
+                });
+            }
+
+            powerUp.destroy();
+
+            // 收集效果
+            const collectEffect = this.add.particles(0, 0, 'laser', {
+                x: player.x,
+                y: player.y,
+                speed: 100,
+                scale: { start: 1.5, end: 0 },
+                lifespan: 300,
+                quantity: 10,
+                blendMode: 'ADD',
+                tint: 0x667eea
+            });
+            this.time.delayedCall(300, () => collectEffect.destroy());
+        }
+
+        update() {
+            if (this.isPaused) return;
+
+            // 玩家移动
+            const speed = 300;
+
+            if (this.cursors.left.isDown || this.wasd.left.isDown) {
+                this.player.setVelocityX(-speed);
+            } else if (this.cursors.right.isDown || this.wasd.right.isDown) {
+                this.player.setVelocityX(speed);
+            } else {
+                this.player.setVelocityX(0);
+            }
+
+            if (this.cursors.up.isDown || this.wasd.up.isDown) {
+                this.player.setVelocityY(-speed);
+            } else if (this.cursors.down.isDown || this.wasd.down.isDown) {
+                this.player.setVelocityY(speed);
+            } else {
+                this.player.setVelocityY(0);
+            }
+
+            // 射击
+            if (this.isFiring && this.time.now > this.lastFired) {
+                this.fireBullet();
+                this.lastFired = this.time.now + this.fireRate;
+            }
+
+            // 更新敌人
+            this.updateEnemies(this.time, this.game.loop.delta);
+
+            // 更新背景
+            this.bg1.tilePositionY += 0.2;
+            this.bg2.tilePositionY += 0.5;
+            this.bg3.tilePositionY += 1;
+            this.bg4.tilePositionY += 0.3;
+
+            // 更新引擎粒子
+            this.engineEmitter.setPosition(this.player.x, this.player.y + 20);
+
+            // 清理屏幕外的子弹和道具
+            this.bullets.children.entries.forEach(bullet => {
+                if (bullet.y < -50) bullet.destroy();
+            });
+
+            this.powerUps.children.entries.forEach(powerUp => {
+                if (powerUp.y > 650) powerUp.destroy();
+            });
+        }
+
+        fireBullet() {
+            const bullet = this.bullets.get(this.player.x, this.player.y - 20);
+            if (bullet) {
+                bullet.setActive(true);
+                bullet.setVisible(true);
+                bullet.body.velocity.y = -500;
+                bullet.setScale(1.5);
+                bullet.setTint(0x00ffff);
+
+                // 散射
+                if (this.spreadShot) {
+                    const bullet2 = this.bullets.get(this.player.x - 20, this.player.y);
+                    if (bullet2) {
+                        bullet2.setActive(true);
+                        bullet2.setVisible(true);
+                        bullet2.body.velocity.y = -450;
+                        bullet2.body.velocityX = -100;
+                        bullet2.setScale(1.5);
+                        bullet2.setTint(0x00ffff);
+                    }
+
+                    const bullet3 = this.bullets.get(this.player.x + 20, this.player.y);
+                    if (bullet3) {
+                        bullet3.setActive(true);
+                        bullet3.setVisible(true);
+                        bullet3.body.velocity.y = -450;
+                        bullet3.body.velocityX = 100;
+                        bullet3.setScale(1.5);
+                        bullet3.setTint(0x00ffff);
+                    }
+                }
+            }
+        }
+
+        nextWave() {
+            this.wave++;
+
+            if (this.wave > (this.level === 1 ? 10 : this.level === 2 ? 15 : 20)) {
+                this.nextLevel();
+            } else {
+                this.startWave();
+            }
+        }
+
+        nextLevel() {
+            this.level++;
+
+            if (this.level > 3) {
+                this.victory();
+            } else {
+                this.wave = 1;
+                this.score += this.level * 1000;
+                this.updateUI();
+
+                const levelText = this.add.text(400, 300, `关卡完成！\n进入第 ${this.level} 关`, {
+                    fontFamily: 'Noto Sans SC',
+                    fontSize: '32px',
+                    color: '#00ff00',
+                    stroke: '#000000',
+                    strokeThickness: 6
+                }).setOrigin(0.5).setDepth(100);
+
+                this.time.delayedCall(3000, () => {
+                    levelText.destroy();
+                    this.startWave();
+                });
+            }
+        }
+
+        togglePause() {
+            this.isPaused = !this.isPaused;
+
+            if (this.isPaused) {
+                this.physics.pause();
+                this.enemySpawnEvent.paused = true;
+
+                this.pauseText = this.add.text(400, 300, '暂停\nPAUSED', {
+                    fontFamily: 'Press Start 2P',
+                    fontSize: '32px',
+                    color: '#ffffff',
+                    stroke: '#000000',
+                    strokeThickness: 6
+                }).setOrigin(0.5).setDepth(100);
+            } else {
+                this.physics.resume();
+                this.enemySpawnEvent.paused = false;
+                this.pauseText.destroy();
+            }
+        }
+
+        updateUI() {
+            document.getElementById('score').textContent = this.score;
+            document.getElementById('level').textContent = this.level;
+            document.getElementById('lives').textContent = '❤️'.repeat(this.lives);
+        }
+
+        gameOver() {
+            this.physics.pause();
+            this.enemySpawnEvent.destroy();
+
+            const gameOverText = this.add.text(400, 300, '游戏结束\nGAME OVER', {
+                fontFamily: 'Press Start 2P',
+                fontSize: '32px',
+                color: '#ff0000',
+                stroke: '#000000',
+                strokeThickness: 6
+            }).setOrigin(0.5).setDepth(100);
+
+            const scoreText = this.add.text(400, 400, `最终分数: ${this.score}`, {
+                fontFamily: 'Noto Sans SC',
+                fontSize: '24px',
+                color: '#ffffff',
+                stroke: '#000000',
+                strokeThickness: 4
+            }).setOrigin(0.5).setDepth(100);
+
+            this.time.delayedCall(5000, () => {
+                this.scene.start('MenuScene');
+            });
+        }
+
+        victory() {
+            this.physics.pause();
+            this.enemySpawnEvent.destroy();
+
+            const victoryText = this.add.text(400, 300, '恭喜通关！\nVICTORY!', {
+                fontFamily: 'Press Start 2P',
+                fontSize: '32px',
+                color: '#00ff00',
+                stroke: '#000000',
+                strokeThickness: 6
+            }).setOrigin(0.5).setDepth(100);
+
+            const scoreText = this.add.text(400, 400, `最终分数: ${this.score}`, {
+                fontFamily: 'Noto Sans SC',
+                fontSize: '24px',
+                color: '#ffffff',
+                stroke: '#000000',
+                strokeThickness: 4
+            }).setOrigin(0.5).setDepth(100);
+
+            this.time.delayedCall(5000, () => {
+                this.scene.start('MenuScene');
+            });
+        }
+    }
+
+    // 游戏配置
+    const config = {
+        type: Phaser.AUTO,
+        width: 800,
+        height: 600,
+        parent: 'game-container',
+        backgroundColor: '#0a0a1a',
+        physics: {
+            default: 'arcade',
+            arcade: {
+                gravity: { y: 0 },
+                debug: false
+            }
+        },
+        scene: [BootScene, MenuScene, GameScene],
+        pixelArt: true,
+        scale: {
+            mode: Phaser.Scale.FIT,
+            autoCenter: Phaser.Scale.CENTER_BOTH
+        }
+    };
+
+    // 初始化游戏
+    window.onload = () => {
+        const game = new Phaser.Game(config);
+
+        // 移动端控制
+        if ('ontouchstart' in window) {
+            document.getElementById('btn-left').addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                if (game.scene.keys.GameScene) {
+                    game.scene.keys.GameScene.scene.player.setVelocityX(-300);
+                }
+            });
+
+            document.getElementById('btn-right').addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                if (game.scene.keys.GameScene) {
+                    game.scene.keys.GameScene.scene.player.setVelocityX(300);
+                }
+            });
+
+            document.getElementById('btn-up').addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                if (game.scene.keys.GameScene) {
+                    game.scene.keys.GameScene.scene.player.setVelocityY(-300);
+                }
+            });
+
+            document.getElementById('btn-down').addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                if (game.scene.keys.GameScene) {
+                    game.scene.keys.GameScene.scene.player.setVelocityY(300);
+                }
+            });
+
+            document.getElementById('btn-fire').addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                if (game.scene.keys.GameScene) {
+                    game.scene.keys.GameScene.scene.isFiring = true;
+                }
+            });
+
+            document.getElementById('btn-fire').addEventListener('touchend', (e) => {
+                e.preventDefault();
+                if (game.scene.keys.GameScene) {
+                    game.scene.keys.GameScene.scene.isFiring = false;
+                }
+            });
+        }
+    };
+    </script>
+</body>
+</html>

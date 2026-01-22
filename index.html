@@ -396,14 +396,31 @@
             this.load.image('bg-planets', 'assets/backgrounds/parallax-space-far-planets.png');
             this.load.image('bg-planet', 'assets/backgrounds/parallax-space-big-planet.png');
 
-            // 加载音频文件
+            // 加载音频文件（带超时和错误处理）
+            this.load.on('loaderror', (loader) => {
+                console.warn('Asset failed to load:', loader.key);
+                // 标记音频加载失败，游戏仍可继续
+                if (loader.key && loader.key.startsWith('sfx-') || loader.key.startsWith('music-')) {
+                    window.gameAudio = window.gameAudio || {};
+                    window.gameAudio.audioLoadFailed = true;
+                }
+            });
+
             // 背景音乐
-            this.load.audio('music-menu', 'https://cdn.pixabay.com/download/audio/2022/03/24/audio_10518687b0.mp3');
-            this.load.audio('music-game', 'https://cdn.pixabay.com/download/audio/2022/03/10/audio_c8c8a73467.mp3');
+            this.load.audio('music-menu', 'https://cdn.pixabay.com/download/audio/2022/03/24/audio_10518687b0.mp3', {
+                instances: 1
+            });
+            this.load.audio('music-game', 'https://cdn.pixabay.com/download/audio/2022/03/10/audio_c8c8a73467.mp3', {
+                instances: 1
+            });
 
             // 音效
-            this.load.audio('sfx-laser', 'https://cdn.pixabay.com/download/audio/2021/08/04/audio_12b0c7443c.mp3');
-            this.load.audio('sfx-explosion', 'https://cdn.pixabay.com/download/audio/2022/03/04/audio_1f8c8918b0.mp3');
+            this.load.audio('sfx-laser', 'https://cdn.pixabay.com/download/audio/2021/08/04/audio_12b0c7443c.mp3', {
+                instances: 2
+            });
+            this.load.audio('sfx-explosion', 'https://cdn.pixabay.com/download/audio/2022/03/04/audio_1f8c8918b0.mp3', {
+                instances: 3
+            });
             this.load.audio('sfx-powerup', 'https://cdn.pixabay.com/download/audio/2021/08/04/audio_468f9e2910.mp3');
             this.load.audio('sfx-hit', 'https://cdn.pixabay.com/download/audio/2022/03/21/audio_0e08295724.mp3');
             this.load.audio('sfx-levelup', 'https://cdn.pixabay.com/download/audio/2021/08/04/audio_5b69269375.mp3');
@@ -449,11 +466,17 @@
             const { width, height } = this.cameras.main;
 
             // 播放背景音乐
-            if (window.gameAudio.musicEnabled) {
-                this.bgMusic = this.sound.play('music-menu', {
-                    volume: window.gameAudio.musicVolume,
-                    loop: true
-                });
+            if (window.gameAudio.musicEnabled && !window.gameAudio.audioLoadFailed) {
+                try {
+                    if (this.sound.get('music-menu')) {
+                        this.bgMusic = this.sound.play('music-menu', {
+                            volume: window.gameAudio.musicVolume,
+                            loop: true
+                        });
+                    }
+                } catch (e) {
+                    console.warn('Failed to play menu music:', e);
+                }
             }
 
             // 标题
@@ -536,11 +559,17 @@
             this.spreadShot = false;
 
             // 播放游戏背景音乐
-            if (window.gameAudio.musicEnabled) {
-                this.gameMusic = this.sound.play('music-game', {
-                    volume: window.gameAudio.musicVolume,
-                    loop: true
-                });
+            if (window.gameAudio.musicEnabled && !window.gameAudio.audioLoadFailed) {
+                try {
+                    if (this.sound.get('music-game')) {
+                        this.gameMusic = this.sound.play('music-game', {
+                            volume: window.gameAudio.musicVolume,
+                            loop: true
+                        });
+                    }
+                } catch (e) {
+                    console.warn('Failed to play game music:', e);
+                }
             }
 
             // 创建视差背景
@@ -833,10 +862,16 @@
 
         destroyEnemy(enemy) {
             // 播放爆炸音效
-            if (window.gameAudio.sfxEnabled) {
-                this.sound.play('sfx-explosion', {
-                    volume: window.gameAudio.sfxVolume * 0.7
-                });
+            if (window.gameAudio.sfxEnabled && !window.gameAudio.audioLoadFailed) {
+                try {
+                    if (this.sound.get('sfx-explosion')) {
+                        this.sound.play('sfx-explosion', {
+                            volume: window.gameAudio.sfxVolume * 0.7
+                        });
+                    }
+                } catch (e) {
+                    console.warn('Failed to play explosion sound:', e);
+                }
             }
 
             const points = enemy.getData('points');
@@ -877,10 +912,16 @@
 
         takeDamage() {
             // 播放受伤音效
-            if (window.gameAudio.sfxEnabled) {
-                this.sound.play('sfx-hit', {
-                    volume: window.gameAudio.sfxVolume
-                });
+            if (window.gameAudio.sfxEnabled && !window.gameAudio.audioLoadFailed) {
+                try {
+                    if (this.sound.get('sfx-hit')) {
+                        this.sound.play('sfx-hit', {
+                            volume: window.gameAudio.sfxVolume
+                        });
+                    }
+                } catch (e) {
+                    console.warn('Failed to play hit sound:', e);
+                }
             }
 
             this.lives--;
@@ -916,10 +957,16 @@
 
         collectPowerUp(player, powerUp) {
             // 播放道具拾取音效
-            if (window.gameAudio.sfxEnabled) {
-                this.sound.play('sfx-powerup', {
-                    volume: window.gameAudio.sfxVolume * 0.8
-                });
+            if (window.gameAudio.sfxEnabled && !window.gameAudio.audioLoadFailed) {
+                try {
+                    if (this.sound.get('sfx-powerup')) {
+                        this.sound.play('sfx-powerup', {
+                            volume: window.gameAudio.sfxVolume * 0.8
+                        });
+                    }
+                } catch (e) {
+                    console.warn('Failed to play powerup sound:', e);
+                }
             }
 
             const type = powerUp.getData('type');
@@ -1017,10 +1064,17 @@
 
         fireBullet() {
             // 播放射击音效
-            if (window.gameAudio.sfxEnabled) {
-                this.sound.play('sfx-laser', {
-                    volume: window.gameAudio.sfxVolume * 0.5
-                });
+            if (window.gameAudio.sfxEnabled && !window.gameAudio.audioLoadFailed) {
+                try {
+                    const laserSound = this.sound.get('sfx-laser');
+                    if (laserSound) {
+                        this.sound.play('sfx-laser', {
+                            volume: window.gameAudio.sfxVolume * 0.5
+                        });
+                    }
+                } catch (e) {
+                    console.warn('Failed to play laser sound:', e);
+                }
             }
 
             const bullet = this.bullets.get(this.player.x, this.player.y - 20);
@@ -1068,10 +1122,16 @@
 
         nextLevel() {
             // 播放升级音效
-            if (window.gameAudio.sfxEnabled) {
-                this.sound.play('sfx-levelup', {
-                    volume: window.gameAudio.sfxVolume
-                });
+            if (window.gameAudio.sfxEnabled && !window.gameAudio.audioLoadFailed) {
+                try {
+                    if (this.sound.get('sfx-levelup')) {
+                        this.sound.play('sfx-levelup', {
+                            volume: window.gameAudio.sfxVolume
+                        });
+                    }
+                } catch (e) {
+                    console.warn('Failed to play levelup sound:', e);
+                }
             }
 
             this.level++;
@@ -1132,10 +1192,16 @@
             }
 
             // 播放游戏失败音效
-            if (window.gameAudio.sfxEnabled) {
-                this.sound.play('sfx-gameover', {
-                    volume: window.gameAudio.sfxVolume
-                });
+            if (window.gameAudio.sfxEnabled && !window.gameAudio.audioLoadFailed) {
+                try {
+                    if (this.sound.get('sfx-gameover')) {
+                        this.sound.play('sfx-gameover', {
+                            volume: window.gameAudio.sfxVolume
+                        });
+                    }
+                } catch (e) {
+                    console.warn('Failed to play gameover sound:', e);
+                }
             }
 
             this.physics.pause();
@@ -1169,10 +1235,16 @@
             }
 
             // 播放胜利音效
-            if (window.gameAudio.sfxEnabled) {
-                this.sound.play('sfx-victory', {
-                    volume: window.gameAudio.sfxVolume
-                });
+            if (window.gameAudio.sfxEnabled && !window.gameAudio.audioLoadFailed) {
+                try {
+                    if (this.sound.get('sfx-victory')) {
+                        this.sound.play('sfx-victory', {
+                            volume: window.gameAudio.sfxVolume
+                        });
+                    }
+                } catch (e) {
+                    console.warn('Failed to play victory sound:', e);
+                }
             }
 
             this.physics.pause();
@@ -1202,7 +1274,7 @@
         // 设置音量控制按钮
         setupSoundControls() {
             const btnMusic = document.getElementById('btn-music');
-            const btnSfx = document.getElementById('sfx-sfx');
+            const btnSfx = document.getElementById('btn-sfx');
 
             if (btnMusic) {
                 btnMusic.addEventListener('click', () => {
@@ -1210,11 +1282,17 @@
                     if (window.gameAudio.musicEnabled) {
                         btnMusic.innerHTML = '🎵 音乐: ON';
                         btnMusic.classList.add('active');
-                        if (!this.gameMusic && this.scene.key === 'GameScene') {
-                            this.gameMusic = this.sound.play('music-game', {
-                                volume: window.gameAudio.musicVolume,
-                                loop: true
-                            });
+                        if (!this.gameMusic && this.scene.key === 'GameScene' && !window.gameAudio.audioLoadFailed) {
+                            try {
+                                if (this.sound.get('music-game')) {
+                                    this.gameMusic = this.sound.play('music-game', {
+                                        volume: window.gameAudio.musicVolume,
+                                        loop: true
+                                    });
+                                }
+                            } catch (e) {
+                                console.warn('Failed to play music:', e);
+                            }
                         }
                     } else {
                         btnMusic.innerHTML = '🎵 音乐: OFF';
@@ -1254,11 +1332,17 @@
                     btnMusic.innerHTML = '🎵 音乐: ON';
                     btnMusic.classList.add('active');
                 }
-                if (!this.gameMusic && this.scene.key === 'GameScene') {
-                    this.gameMusic = this.sound.play('music-game', {
-                        volume: window.gameAudio.musicVolume,
-                        loop: true
-                    });
+                if (!this.gameMusic && this.scene.key === 'GameScene' && !window.gameAudio.audioLoadFailed) {
+                    try {
+                        if (this.sound.get('music-game')) {
+                            this.gameMusic = this.sound.play('music-game', {
+                                volume: window.gameAudio.musicVolume,
+                                loop: true
+                            });
+                        }
+                    } catch (e) {
+                        console.warn('Failed to play music:', e);
+                    }
                 }
             } else {
                 if (btnMusic) {
